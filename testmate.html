@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>TestMate — ShopFlow Demo</title>
+<title>TestMate</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root{
@@ -10,6 +10,7 @@
     --border:#E2E5EB; --border-strong:#CBD0DA;
     --text:#13161F; --text-soft:#5B616E; --text-faint:#9098A8;
     --accent:#4338CA; --accent-soft:#EEF0FE; --accent-soft-border:#D8DBFB;
+    --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235B616E' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --critical:#C0392B; --critical-bg:#FCEAE8;
     --high:#C2670F; --high-bg:#FDF1E2;
     --medium:#9A7B05; --medium-bg:#FBF4D9;
@@ -24,7 +25,20 @@
   }
   *{box-sizing:border-box;}
   body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+  .sidebar-brand{padding:20px 18px 16px;font-size:18px;font-weight:800;color:var(--text);letter-spacing:-.02em;border-bottom:1px solid var(--border);}
+  .sidebar-brand span{color:var(--accent);}
+  .sidebar-nav{padding:12px 10px;flex:1;}
+  .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-faint);padding:10px 10px 4px;margin-top:4px;}
+  .nav-item{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--text-soft);padding:9px 12px;border-radius:8px;cursor:pointer;text-align:left;transition:background .15s,color .15s;}
+  .nav-item:hover{background:var(--surface-2);color:var(--text);}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent);}
+  .sidebar-footer{padding:12px 10px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+  .sidebar-footer .btn{width:100%;justify-content:center;font-size:12px;padding:7px 10px;}
+  .main{flex:1;min-width:0;padding:28px clamp(20px,3vw,40px) 80px;width:100%;}
+  .view-panel{display:none;}
+  .view-panel.active{display:block;}
 
   /* Header */
   header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:0;flex-wrap:wrap;}
@@ -41,13 +55,19 @@
   .btn-ghost:hover{background:var(--surface-2);color:var(--text);}
   .btn-danger{color:var(--critical);}
 
-  /* Tabs */
-  .tab-bar{display:flex;gap:4px;margin:18px 0 20px;border-bottom:2px solid var(--border);padding-bottom:0;}
-  .tab-btn{border:none;background:none;font-size:14px;font-weight:600;color:var(--text-soft);padding:10px 18px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s;}
-  .tab-btn:hover{color:var(--text);background:var(--surface-2);}
-  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--surface);}
-  .tab-panel{display:none;}
-  .tab-panel.active{display:block;}
+  /* Config panels */
+  .config-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;}
+  .config-panel h3{margin:0 0 4px;font-size:15px;font-weight:700;}
+  .config-panel .config-desc{font-size:12px;color:var(--text-faint);margin:0 0 14px;}
+  .config-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);}
+  .config-item:last-child{border-bottom:none;}
+  .config-item input[type=color]{width:32px;height:32px;border:1px solid var(--border);border-radius:6px;padding:2px;cursor:pointer;background:var(--surface);flex-shrink:0;}
+  .config-item input[type=text]{flex:1;}
+  .config-item .btn-ghost{padding:4px 6px;}
+  .config-add-row{display:flex;gap:8px;margin-top:10px;}
+  .config-add-row input{flex:1;}
+  .page-title{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em;}
+  .page-sub{font-size:13px;color:var(--text-faint);margin:0 0 20px;}
 
   /* Strip */
   .strip{height:10px;border-radius:6px;overflow:hidden;display:flex;border:1px solid var(--border);margin-bottom:6px;background:var(--surface);}
@@ -57,7 +77,7 @@
   .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
 
   /* Stat cards */
-  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:22px;}
   .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
   .stat-card .num{font-family:var(--mono);font-size:24px;font-weight:700;line-height:1;}
   .stat-card .label{font-size:11px;color:var(--text-soft);margin-top:6px;text-transform:uppercase;letter-spacing:.04em;font-weight:600;}
@@ -69,7 +89,8 @@
   .stat-card.notrun .num{color:var(--notrun);}
 
   /* Charts */
-  .charts{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;margin-bottom:26px;}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px;}
+  .charts .panel:first-child{grid-column:1/-1;}
   .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;}
   .panel h3{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.04em;}
   .chart-box{position:relative;height:200px;}
@@ -77,9 +98,17 @@
   /* Toolbar */
   .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
   select,input[type=text],textarea{font-family:var(--sans);border:1px solid var(--border-strong);border-radius:8px;padding:8px 10px;font-size:13px;background:var(--surface);color:var(--text);}
+  select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:var(--select-arrow);background-repeat:no-repeat;background-position:right 12px center;background-size:12px 12px;}
   select:focus,input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
   .search{flex:1;min-width:160px;}
   .count-pill{font-size:12px;color:var(--text-soft);font-weight:600;}
+  .module-filter{position:relative;min-width:210px;flex:0 0 210px;}
+  .module-filter .module-picker{overflow:visible;}
+  .module-filter .module-picker-search{border-bottom:none;padding:8px 10px;}
+  .module-filter .module-picker-search input{padding:0;}
+  .module-filter .module-picker-list{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:220px;background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:none;z-index:20;}
+  .module-filter.open .module-picker-list{display:block;}
+  .module-filter .module-picker-item{padding:8px 10px;}
 
   /* Cards */
   .bug-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;}
@@ -109,6 +138,22 @@
   .detail-block h4{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-faint);font-weight:700;}
   .detail-block p{margin:0;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-line;}
   .empty{text-align:center;padding:50px 20px;color:var(--text-faint);font-size:13px;}
+
+  /* Module groups */
+  .module-groups{display:flex;flex-direction:column;gap:16px;}
+  .module-group-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .module-group-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);cursor:pointer;}
+  .module-group-title{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+  .module-group-title .module-pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:5px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-soft-border);}
+  .module-group-count{font-size:12px;color:var(--text-faint);font-weight:600;font-family:var(--mono);white-space:nowrap;}
+  .module-group-meta{display:flex;align-items:center;gap:10px;}
+  .module-group-toggle{color:var(--text-faint);font-size:12px;transition:transform .15s;line-height:1;}
+  .module-group-body{padding:10px 12px 12px;}
+  .module-group-body .bug-card{margin-bottom:6px;}
+  .module-group-body .bug-card:last-child{margin-bottom:0;}
+  .module-group-card.collapsed .module-group-body{display:none;}
+  .module-group-card.collapsed .module-group-header{border-bottom:none;}
+  .module-group-card.collapsed .module-group-toggle{transform:rotate(-90deg);}
 
   /* Multi-module picker */
   .module-picker{border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;background:var(--surface);}
@@ -147,53 +192,49 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1A1D26;color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:80;}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
-  @media(max-width:980px){.charts{grid-template-columns:1fr 1fr;}}
-  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr);}.charts{grid-template-columns:1fr;}.detail-grid{grid-template-columns:1fr;}}
+  @media(max-width:900px){.app{flex-direction:column;}.sidebar{width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--border);}.sidebar-nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;}.nav-section{display:none;}.sidebar-footer{flex-direction:row;flex-wrap:wrap;border-top:none;padding-top:0;}.sidebar-footer .btn{width:auto;}}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr);}.charts{grid-template-columns:1fr;}.charts .panel:first-child{grid-column:1;}.detail-grid{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <header>
-    <div>
-      <div class="brand">Test<span>Mate</span></div>
-      <div class="brand-sub" id="subtitle">Loading…</div>
-    </div>
-    <div class="header-actions">
-      <button class="btn" id="manageModulesBtn">⚙️ Modules</button>
+  <aside class="sidebar">
+    <div class="sidebar-brand">Test<span>Mate</span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Tracker</div>
+      <button class="nav-item active" data-view="bugs">🐛 Bug Tracker</button>
+      <button class="nav-item" data-view="tc">🧪 Test Cases</button>
+      <div class="nav-section">Configuration</div>
+      <button class="nav-item" data-view="modules">📦 Modules</button>
+      <button class="nav-item" data-view="report-config">📊 Report Config</button>
+    </nav>
+    <div class="sidebar-footer">
       <button class="btn" id="restoreBtn" title="Undo last Delete all data">↩️ Restore</button>
       <button class="btn" id="resetBtn" style="border-color:#C0392B;color:#C0392B;">🗑️ Delete all data</button>
       <button class="btn" id="saveHtmlBtn" style="border-color:#1E8E5A;color:#1E8E5A;font-weight:700;">💾 Save as HTML</button>
     </div>
+  </aside>
+
+  <main class="main">
+
+  <header>
+    <div>
+      <div class="brand" style="display:none;">Test<span>Mate</span></div>
+      <div class="brand-sub" id="subtitle">Loading…</div>
+    </div>
   </header>
 
-  <!-- Tab bar -->
-  <div class="tab-bar">
-    <button class="tab-btn active" id="tabBugBtn" data-tab="bugs">🐛 Bug Tracker</button>
-    <button class="tab-btn" id="tabTcBtn" data-tab="tc">🧪 Test Cases</button>
-  </div>
-
-  <!-- ===== BUG TRACKER TAB ===== -->
-  <div class="tab-panel active" id="panelBugs">
+  <!-- ===== BUG TRACKER ===== -->
+  <div class="view-panel active" id="panelBugs">
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
       <button class="btn btn-primary" id="openAddBugBtn">+ Add bug</button>
     </div>
 
     <div class="strip" id="severityStrip"></div>
-    <div class="strip-legend">
-      <div><span class="dot" style="background:var(--critical)"></span>Critical</div>
-      <div><span class="dot" style="background:var(--high)"></span>High</div>
-      <div><span class="dot" style="background:var(--medium)"></span>Medium</div>
-      <div><span class="dot" style="background:var(--low)"></span>Low</div>
-    </div>
+    <div class="strip-legend" id="severityStripLegend"></div>
 
-    <div class="stats">
-      <div class="stat-card total"><div class="num" id="statTotal">0</div><div class="label">Total bugs</div></div>
-      <div class="stat-card critical"><div class="num" id="statCritical">0</div><div class="label">Critical</div></div>
-      <div class="stat-card high"><div class="num" id="statHigh">0</div><div class="label">High</div></div>
-      <div class="stat-card medium"><div class="num" id="statMedium">0</div><div class="label">Medium</div></div>
-      <div class="stat-card low"><div class="num" id="statLow">0</div><div class="label">Low</div></div>
-    </div>
+    <div class="stats" id="bugStats"></div>
 
     <div class="charts">
       <div class="panel"><h3>Bugs per module</h3><div class="chart-box"><canvas id="moduleChart"></canvas></div></div>
@@ -203,43 +244,30 @@
 
     <div class="toolbar">
       <input class="search" type="text" id="bugSearch" placeholder="Search title or ID…">
-      <select id="bugModuleFilter"><option value="">All modules</option></select>
-      <select id="bugSeverityFilter">
-        <option value="">All severities</option>
-        <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
-      </select>
-      <select id="bugStateFilter">
-        <option value="">All states</option>
-        <option>New</option><option>In Progress</option><option>Fixed</option><option>Closed</option>
-      </select>
+      <div class="module-filter" id="bugModuleFilterWrap">
+        <div class="module-picker">
+          <div class="module-picker-search"><span>🔍</span><input type="text" id="bugModuleFilter" placeholder="All modules" autocomplete="off"></div>
+          <div class="module-picker-list" id="bugModuleOptions"></div>
+        </div>
+      </div>
+      <select id="bugSeverityFilter"><option value="">All severities</option></select>
+      <select id="bugStateFilter"><option value="">All states</option></select>
       <span class="count-pill" id="bugCount"></span>
     </div>
     <div id="bugList"></div>
     <div class="empty" id="bugEmpty" style="display:none;"></div>
   </div>
 
-  <!-- ===== TEST CASES TAB ===== -->
-  <div class="tab-panel" id="panelTc">
+  <!-- ===== TEST CASES ===== -->
+  <div class="view-panel" id="panelTc">
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
       <button class="btn btn-primary" id="openAddTcBtn">+ Add test case</button>
     </div>
 
     <div class="strip" id="tcStatusStrip"></div>
-    <div class="strip-legend">
-      <div><span class="dot" style="background:var(--pass)"></span>Pass</div>
-      <div><span class="dot" style="background:var(--fail)"></span>Fail</div>
-      <div><span class="dot" style="background:var(--blocked)"></span>Blocked</div>
-      <div><span class="dot" style="background:var(--medium)"></span>In Progress</div>
-      <div><span class="dot" style="background:var(--notrun)"></span>Not Run</div>
-    </div>
+    <div class="strip-legend" id="tcStatusStripLegend"></div>
 
-    <div class="stats">
-      <div class="stat-card total"><div class="num" id="tcTotal">0</div><div class="label">Total</div></div>
-      <div class="stat-card pass"><div class="num" id="tcPass">0</div><div class="label">Pass</div></div>
-      <div class="stat-card fail"><div class="num" id="tcFail">0</div><div class="label">Fail</div></div>
-      <div class="stat-card blocked"><div class="num" id="tcBlocked">0</div><div class="label">Blocked</div></div>
-      <div class="stat-card notrun"><div class="num" id="tcNotRun">0</div><div class="label">Not Run</div></div>
-    </div>
+    <div class="stats" id="tcStats"></div>
 
     <div class="charts">
       <div class="panel"><h3>Test cases per module</h3><div class="chart-box"><canvas id="tcModuleChart"></canvas></div></div>
@@ -249,21 +277,84 @@
 
     <div class="toolbar">
       <input class="search" type="text" id="tcSearch" placeholder="Search title or ID…">
-      <select id="tcModuleFilter"><option value="">All modules</option></select>
-      <select id="tcStatusFilter">
-        <option value="">All statuses</option>
-        <option>Not Run</option><option>In Progress</option><option>Pass</option><option>Fail</option><option>Blocked</option>
-      </select>
-      <select id="tcPriorityFilter">
-        <option value="">All priorities</option>
-        <option>High</option><option>Medium</option><option>Low</option>
-      </select>
+      <div class="module-filter" id="tcModuleFilterWrap">
+        <div class="module-picker">
+          <div class="module-picker-search"><span>🔍</span><input type="text" id="tcModuleFilter" placeholder="All modules" autocomplete="off"></div>
+          <div class="module-picker-list" id="tcModuleOptions"></div>
+        </div>
+      </div>
+      <select id="tcStatusFilter"><option value="">All statuses</option></select>
+      <select id="tcPriorityFilter"><option value="">All priorities</option></select>
       <span class="count-pill" id="tcCount"></span>
     </div>
     <div id="tcList"></div>
     <div class="empty" id="tcEmpty" style="display:none;"></div>
   </div>
 
+  <!-- ===== MODULES MANAGER ===== -->
+  <div class="view-panel" id="panelModules">
+    <h1 class="page-title">Modules</h1>
+    <p class="page-sub">Organize bugs and test cases by product area.</p>
+    <div class="config-panel">
+      <div class="new-module-row" style="margin-bottom:14px;">
+        <input type="text" id="moduleManagerInput" placeholder="New module name">
+        <button type="button" class="btn btn-primary" id="moduleManagerAdd">Add module</button>
+      </div>
+      <div id="moduleManagerList"></div>
+    </div>
+  </div>
+
+  <!-- ===== REPORT CONFIGURATION ===== -->
+  <div class="view-panel" id="panelReportConfig">
+    <h1 class="page-title">Report Configuration</h1>
+    <p class="page-sub">Customize severities, states, statuses, and priorities. Changes apply to charts, stats, filters, and forms.</p>
+
+    <div class="config-panel" id="configSeverities">
+      <h3>Bug severities</h3>
+      <p class="config-desc">Used in bug charts, stats strip, and severity filters.</p>
+      <div class="config-list" data-config="severities"></div>
+      <div class="config-add-row">
+        <input type="text" class="config-new-name" placeholder="New severity name">
+        <input type="color" class="config-new-color" value="#4338CA">
+        <button type="button" class="btn config-add-btn">Add</button>
+      </div>
+    </div>
+
+    <div class="config-panel" id="configBugStates">
+      <h3>Bug states</h3>
+      <p class="config-desc">Workflow states for bugs (e.g. New, In Progress, Fixed).</p>
+      <div class="config-list" data-config="bugStates"></div>
+      <div class="config-add-row">
+        <input type="text" class="config-new-name" placeholder="New state name">
+        <input type="color" class="config-new-color" value="#4338CA">
+        <button type="button" class="btn config-add-btn">Add</button>
+      </div>
+    </div>
+
+    <div class="config-panel" id="configTcStatuses">
+      <h3>Test case statuses</h3>
+      <p class="config-desc">Execution statuses shown on test case charts and cards.</p>
+      <div class="config-list" data-config="tcStatuses"></div>
+      <div class="config-add-row">
+        <input type="text" class="config-new-name" placeholder="New status name">
+        <input type="color" class="config-new-color" value="#4338CA">
+        <button type="button" class="btn config-add-btn">Add</button>
+      </div>
+    </div>
+
+    <div class="config-panel" id="configTcPriorities">
+      <h3>Test case priorities</h3>
+      <p class="config-desc">Priority levels for test cases in charts and filters.</p>
+      <div class="config-list" data-config="tcPriorities"></div>
+      <div class="config-add-row">
+        <input type="text" class="config-new-name" placeholder="New priority name">
+        <input type="color" class="config-new-color" value="#4338CA">
+        <button type="button" class="btn config-add-btn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  </main>
 </div>
 
 <!-- Bug Add/Edit Modal -->
@@ -287,7 +378,7 @@
         </div>
         <div class="field">
           <label>Severity</label>
-          <select id="fSeverity"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select>
+          <select id="fSeverity"></select>
         </div>
       </div>
       <div class="field"><label>Title</label><input type="text" id="fTitle" placeholder="Short, descriptive bug title"></div>
@@ -299,7 +390,7 @@
       </div>
       <div class="field">
         <label>State</label>
-        <select id="fState"><option>New</option><option>In Progress</option><option>Fixed</option><option>Closed</option></select>
+        <select id="fState"></select>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn" id="bugCancelBtn">Cancel</button>
@@ -329,8 +420,8 @@
           <div class="hint"><a href="#" id="tcToggleNewModule">+ add a new module</a></div>
         </div>
         <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;">
-          <div class="field"><label>Priority</label><select id="tcPriority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
-          <div class="field"><label>Status</label><select id="tcStatus"><option selected>Not Run</option><option>In Progress</option><option>Pass</option><option>Fail</option><option>Blocked</option></select></div>
+          <div class="field"><label>Priority</label><select id="tcPriority"></select></div>
+          <div class="field"><label>Status</label><select id="tcStatus"></select></div>
         </div>
       </div>
       <div class="field"><label>Title</label><input type="text" id="tcTitle" placeholder="What does this test case verify?"></div>
@@ -350,31 +441,37 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- Manage Modules Modal -->
-<div class="overlay" id="moduleOverlay">
-  <div class="modal" style="max-width:460px;">
-    <h2>Manage modules</h2>
-    <div class="new-module-row" style="margin-bottom:14px;">
-      <input type="text" id="moduleManagerInput" placeholder="New module name">
-      <button type="button" class="btn btn-primary" id="moduleManagerAdd">Add</button>
-    </div>
-    <div id="moduleManagerList"></div>
-    <div class="modal-actions"><button type="button" class="btn" id="moduleManagerClose">Done</button></div>
-  </div>
-</div>
-
 <script>
-const SEVERITIES = ["Critical","High","Medium","Low"];
-const SEVERITY_COLORS = {Critical:"#C0392B",High:"#C2670F",Medium:"#9A7B05",Low:"#1E8E5A"};
-const TC_STATUSES = ["Not Run","In Progress","Pass","Fail","Blocked"];
-const TC_STATUS_COLORS = {"Not Run":"#9098A8","In Progress":"#9A7B05","Pass":"#1E8E5A","Fail":"#C0392B","Blocked":"#C2670F"};
-const TC_PRIORITIES = ["High","Medium","Low"];
-const TC_PRIORITY_COLORS = {High:"#C0392B",Medium:"#9A7B05",Low:"#1E8E5A"};
-
 const STORAGE_KEY = "bugdrop:data:v1";
 const BACKUP_KEY  = "bugdrop:backup:v1";
 
 // <!--DATA_SECTION_START-->
+const DEFAULT_REPORT_CONFIG = {
+  severities: [
+    {name:"Critical",color:"#C0392B"},
+    {name:"High",color:"#C2670F"},
+    {name:"Medium",color:"#9A7B05"},
+    {name:"Low",color:"#1E8E5A"}
+  ],
+  bugStates: [
+    {name:"New",color:"#4338CA"},
+    {name:"In Progress",color:"#9A7B05"},
+    {name:"Fixed",color:"#1E8E5A"},
+    {name:"Closed",color:"#9098A8"}
+  ],
+  tcStatuses: [
+    {name:"Not Run",color:"#9098A8"},
+    {name:"In Progress",color:"#9A7B05"},
+    {name:"Pass",color:"#1E8E5A"},
+    {name:"Fail",color:"#C0392B"},
+    {name:"Blocked",color:"#C2670F"}
+  ],
+  tcPriorities: [
+    {name:"High",color:"#C0392B"},
+    {name:"Medium",color:"#9A7B05"},
+    {name:"Low",color:"#1E8E5A"}
+  ]
+};
 const DEFAULT_MODULES = ["Authentication","Product Listing","Product Details","Shopping Cart","Checkout","Payment","Order Management","User Profile","Search & Filters","Notifications"];
 
 const DEFAULT_BUGS = [
@@ -414,12 +511,12 @@ const DEFAULT_TCS = [
 ];
 // <!--DATA_SECTION_END-->
 
-let data = { modules:[...DEFAULT_MODULES], bugs:[...DEFAULT_BUGS], tcs:[...DEFAULT_TCS], nextBugId:1013, nextTcId:19 };
+let data = { modules:[...DEFAULT_MODULES], bugs:[...DEFAULT_BUGS], tcs:[...DEFAULT_TCS], nextBugId:1013, nextTcId:19, reportConfig:JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG)) };
 let editingBugId = null;
 let editingTcId = null;
 let bugPickerSelected = [];
 var tcPickerSelected = [];
-let activeTab = "bugs";
+let activeView = "bugs";
 let moduleChart, severityChart, bugStatusChart, tcModuleChart, tcStatusChart, tcPriorityChart;
 let usingCloudStorage = false;
 
@@ -442,6 +539,32 @@ async function storageDelete(key){
 
 const $=sel=>document.querySelector(sel);
 
+function getConfigList(key){ return data.reportConfig&&Array.isArray(data.reportConfig[key])?data.reportConfig[key]:DEFAULT_REPORT_CONFIG[key]; }
+function getConfigNames(key){ return getConfigList(key).map(i=>i.name); }
+function getConfigColor(key,name,fallback="#9098A8"){
+  const item=getConfigList(key).find(i=>i.name===name);
+  return item?item.color:fallback;
+}
+function getConfigColorMap(key){
+  const m={};
+  getConfigList(key).forEach(i=>{ m[i.name]=i.color; });
+  return m;
+}
+function badgeStyle(color){ return `background:${color}22;color:${color};`; }
+function ensureReportConfig(){
+  if(!data.reportConfig||typeof data.reportConfig!=="object") data.reportConfig=JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG));
+  ["severities","bugStates","tcStatuses","tcPriorities"].forEach(k=>{
+    if(!Array.isArray(data.reportConfig[k])||!data.reportConfig[k].length) data.reportConfig[k]=JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG[k]));
+  });
+}
+function countConfigUsage(key,name){
+  if(key==="severities") return data.bugs.filter(b=>b.severity===name).length;
+  if(key==="bugStates") return data.bugs.filter(b=>(b.state||getConfigNames("bugStates")[0])===name).length;
+  if(key==="tcStatuses") return data.tcs.filter(t=>(t.status||getConfigNames("tcStatuses")[0])===name).length;
+  if(key==="tcPriorities") return data.tcs.filter(t=>(t.priority||getConfigNames("tcPriorities")[1]||getConfigNames("tcPriorities")[0])===name).length;
+  return 0;
+}
+
 function getModules(item){ return Array.isArray(item.modules)?item.modules:(item.module?[item.module]:[]);}
 
 function mergeNewDefaults(){
@@ -451,6 +574,8 @@ function mergeNewDefaults(){
   if(!Array.isArray(data.tcs)) data.tcs=[];
   if(!Array.isArray(data.deletedBugIds)) data.deletedBugIds=[];
   if(!Array.isArray(data.deletedTcIds)) data.deletedTcIds=[];
+  if(!data.reportConfig){ data.reportConfig=JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG)); changed=true; }
+  ensureReportConfig();
   if(data.blankSlate) return false;
   const existBugs=new Set(data.bugs.map(b=>b.id));
   const delBugs=new Set(data.deletedBugIds);
@@ -499,20 +624,23 @@ function renderBugCharts(){
   if(moduleChart) moduleChart.destroy();
   moduleChart=new Chart(ctx1,{type:"bar",data:{labels:mLabels,datasets:[{data:mLabels.map(m=>mc[m]),backgroundColor:"#4338CA",borderRadius:4,maxBarThickness:30}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:"#5B616E",font:{size:10}},grid:{color:"#EEF0F4"}},x:{ticks:{color:"#5B616E",font:{size:9},maxRotation:30},grid:{display:false}}}}});
 
-  const sc={Critical:0,High:0,Medium:0,Low:0};
-  data.bugs.forEach(b=>{ if(sc[b.severity]!==undefined) sc[b.severity]++; });
-  const sLabels=SEVERITIES.filter(s=>sc[s]>0);
+  const sevNames=getConfigNames("severities");
+  const sc={}; sevNames.forEach(s=>sc[s]=0);
+  data.bugs.forEach(b=>{ if(sc[b.severity]!==undefined) sc[b.severity]++; else sc[b.severity]=1; });
+  const sLabels=sevNames.filter(s=>sc[s]>0);
+  const sevColors=getConfigColorMap("severities");
   const ctx2=$("#severityChart").getContext("2d");
   if(severityChart) severityChart.destroy();
-  severityChart=new Chart(ctx2,{type:"doughnut",data:{labels:sLabels,datasets:[{data:sLabels.map(s=>sc[s]),backgroundColor:sLabels.map(s=>SEVERITY_COLORS[s]),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
+  severityChart=new Chart(ctx2,{type:"doughnut",data:{labels:sLabels,datasets:[{data:sLabels.map(s=>sc[s]),backgroundColor:sLabels.map(s=>sevColors[s]||"#9098A8"),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
 
-  const stC={New:0,"In Progress":0,Fixed:0,Closed:0};
-  data.bugs.forEach(b=>{ const s=b.state||"New"; if(stC[s]===undefined) stC[s]=0; stC[s]++; });
+  const stateNames=getConfigNames("bugStates");
+  const stC={}; stateNames.forEach(s=>stC[s]=0);
+  data.bugs.forEach(b=>{ const s=b.state||stateNames[0]; if(stC[s]===undefined) stC[s]=0; stC[s]++; });
   const stLabels=Object.keys(stC).filter(s=>stC[s]>0);
-  const stColors={"New":"#4338CA","In Progress":"#9A7B05","Fixed":"#1E8E5A","Closed":"#9098A8"};
+  const stColors=getConfigColorMap("bugStates");
   const ctx3=$("#bugStatusChart").getContext("2d");
   if(bugStatusChart) bugStatusChart.destroy();
-  bugStatusChart=new Chart(ctx3,{type:"doughnut",data:{labels:stLabels,datasets:[{data:stLabels.map(s=>stC[s]),backgroundColor:stLabels.map(s=>stColors[s]),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
+  bugStatusChart=new Chart(ctx3,{type:"doughnut",data:{labels:stLabels,datasets:[{data:stLabels.map(s=>stC[s]),backgroundColor:stLabels.map(s=>stColors[s]||"#9098A8"),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
 }
 
 function renderTcCharts(){
@@ -523,61 +651,304 @@ function renderTcCharts(){
   if(tcModuleChart) tcModuleChart.destroy();
   tcModuleChart=new Chart(ctx1,{type:"bar",data:{labels:mLabels,datasets:[{data:mLabels.map(m=>mc[m]),backgroundColor:"#4338CA",borderRadius:4,maxBarThickness:30}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:"#5B616E",font:{size:10}},grid:{color:"#EEF0F4"}},x:{ticks:{color:"#5B616E",font:{size:9},maxRotation:30},grid:{display:false}}}}});
 
-  const sc={"Not Run":0,"In Progress":0,"Pass":0,"Fail":0,"Blocked":0};
-  data.tcs.forEach(t=>{ const s=t.status||"Not Run"; if(sc[s]===undefined) sc[s]=0; sc[s]++; });
-  const sLabels=TC_STATUSES.filter(s=>sc[s]>0);
+  const statusNames=getConfigNames("tcStatuses");
+  const sc={}; statusNames.forEach(s=>sc[s]=0);
+  data.tcs.forEach(t=>{ const s=t.status||statusNames[0]; if(sc[s]===undefined) sc[s]=0; sc[s]++; });
+  const sLabels=statusNames.filter(s=>sc[s]>0);
+  const statusColors=getConfigColorMap("tcStatuses");
   const ctx2=$("#tcStatusChart").getContext("2d");
   if(tcStatusChart) tcStatusChart.destroy();
-  tcStatusChart=new Chart(ctx2,{type:"doughnut",data:{labels:sLabels,datasets:[{data:sLabels.map(s=>sc[s]),backgroundColor:sLabels.map(s=>TC_STATUS_COLORS[s]),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
+  tcStatusChart=new Chart(ctx2,{type:"doughnut",data:{labels:sLabels,datasets:[{data:sLabels.map(s=>sc[s]),backgroundColor:sLabels.map(s=>statusColors[s]||"#9098A8"),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
 
-  const pc={High:0,Medium:0,Low:0};
-  data.tcs.forEach(t=>{ const p=t.priority||"Medium"; if(pc[p]!==undefined) pc[p]++; });
-  const pLabels=TC_PRIORITIES.filter(p=>pc[p]>0);
+  const priNames=getConfigNames("tcPriorities");
+  const pc={}; priNames.forEach(p=>pc[p]=0);
+  data.tcs.forEach(t=>{ const p=t.priority||priNames[1]||priNames[0]; if(pc[p]===undefined) pc[p]=0; pc[p]++; });
+  const pLabels=priNames.filter(p=>pc[p]>0);
+  const priColors=getConfigColorMap("tcPriorities");
   const ctx3=$("#tcPriorityChart").getContext("2d");
   if(tcPriorityChart) tcPriorityChart.destroy();
-  tcPriorityChart=new Chart(ctx3,{type:"doughnut",data:{labels:pLabels,datasets:[{data:pLabels.map(p=>pc[p]),backgroundColor:pLabels.map(p=>TC_PRIORITY_COLORS[p]),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
+  tcPriorityChart=new Chart(ctx3,{type:"doughnut",data:{labels:pLabels,datasets:[{data:pLabels.map(p=>pc[p]),backgroundColor:pLabels.map(p=>priColors[p]||"#9098A8"),borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:11},color:"#5B616E"}}},cutout:"60%"}});
 }
 
 // ---- Severity strip (bugs) ----
 function renderBugStrip(){
-  const c={Critical:0,High:0,Medium:0,Low:0};
-  data.bugs.forEach(b=>{if(c[b.severity]!==undefined) c[b.severity]++;});
+  const sevNames=getConfigNames("severities");
+  const sevColors=getConfigColorMap("severities");
+  const c={}; sevNames.forEach(s=>c[s]=0);
+  data.bugs.forEach(b=>{ if(c[b.severity]!==undefined) c[b.severity]++; else c[b.severity]=1; });
   const total=data.bugs.length||1;
   const s=$("#severityStrip"); s.innerHTML="";
-  SEVERITIES.forEach(sv=>{ if(c[sv]>0){ const span=document.createElement("span"); span.style.cssText=`width:${c[sv]/total*100}%;background:${SEVERITY_COLORS[sv]};height:100%;`; s.appendChild(span); }});
-  $("#statTotal").textContent=data.bugs.length;
-  $("#statCritical").textContent=c.Critical;
-  $("#statHigh").textContent=c.High;
-  $("#statMedium").textContent=c.Medium;
-  $("#statLow").textContent=c.Low;
+  sevNames.forEach(sv=>{ if(c[sv]>0){ const span=document.createElement("span"); span.style.cssText=`width:${c[sv]/total*100}%;background:${sevColors[sv]||"#9098A8"};height:100%;`; s.appendChild(span); }});
+  const legend=$("#severityStripLegend"); legend.innerHTML=sevNames.map(sv=>`<div><span class="dot" style="background:${sevColors[sv]}"></span>${escHtml(sv)}</div>`).join("");
+  const statsEl=$("#bugStats");
+  statsEl.innerHTML=`<div class="stat-card total"><div class="num">${data.bugs.length}</div><div class="label">Total bugs</div></div>`+
+    sevNames.map(sv=>`<div class="stat-card"><div class="num" style="color:${sevColors[sv]}">${c[sv]||0}</div><div class="label">${escHtml(sv)}</div></div>`).join("");
 }
 
 // ---- TC strip ----
 function renderTcStrip(){
-  const c={"Not Run":0,"In Progress":0,"Pass":0,"Fail":0,"Blocked":0};
-  data.tcs.forEach(t=>{ const s=t.status||"Not Run"; if(c[s]!==undefined) c[s]++; });
+  const statusNames=getConfigNames("tcStatuses");
+  const statusColors=getConfigColorMap("tcStatuses");
+  const c={}; statusNames.forEach(s=>c[s]=0);
+  data.tcs.forEach(t=>{ const s=t.status||statusNames[0]; if(c[s]!==undefined) c[s]++; else c[s]=1; });
   const total=data.tcs.length||1;
   const strip=$("#tcStatusStrip"); strip.innerHTML="";
-  const order=["Pass","In Progress","Blocked","Fail","Not Run"];
-  const colors={"Pass":TC_STATUS_COLORS["Pass"],"In Progress":TC_STATUS_COLORS["In Progress"],"Blocked":TC_STATUS_COLORS["Blocked"],"Fail":TC_STATUS_COLORS["Fail"],"Not Run":TC_STATUS_COLORS["Not Run"]};
-  order.forEach(s=>{ if(c[s]>0){ const span=document.createElement("span"); span.style.cssText=`width:${c[s]/total*100}%;background:${colors[s]};height:100%;`; strip.appendChild(span); }});
-  $("#tcTotal").textContent=data.tcs.length;
-  $("#tcPass").textContent=c.Pass;
-  $("#tcFail").textContent=c.Fail;
-  $("#tcBlocked").textContent=c.Blocked;
-  $("#tcNotRun").textContent=c["Not Run"];
+  statusNames.forEach(s=>{ if(c[s]>0){ const span=document.createElement("span"); span.style.cssText=`width:${c[s]/total*100}%;background:${statusColors[s]||"#9098A8"};height:100%;`; strip.appendChild(span); }});
+  $("#tcStatusStripLegend").innerHTML=statusNames.map(s=>`<div><span class="dot" style="background:${statusColors[s]}"></span>${escHtml(s)}</div>`).join("");
+  $("#tcStats").innerHTML=`<div class="stat-card total"><div class="num">${data.tcs.length}</div><div class="label">Total</div></div>`+
+    statusNames.map(s=>`<div class="stat-card"><div class="num" style="color:${statusColors[s]}">${c[s]||0}</div><div class="label">${escHtml(s)}</div></div>`).join("");
 }
 
 // ---- Populate module filter dropdowns ----
 function populateModuleDropdowns(){
-  ["bugModuleFilter","tcModuleFilter"].forEach(id=>{
-    const sel=$(`#${id}`); const cur=sel.value;
-    sel.innerHTML='<option value="">All modules</option>'+data.modules.map(m=>`<option value="${escHtml(m)}">${escHtml(m)}</option>`).join("");
-    sel.value=cur;
+  [["bugModuleFilter","bugModuleOptions"],["tcModuleFilter","tcModuleOptions"]].forEach(([inputId,listId])=>{
+    const input=$(`#${inputId}`);
+    const cur=input.value;
+    input.value=cur;
   });
 }
 
+function renderTrackerModuleFilter(inputId,listId,wrapId){
+  const input=$(`#${inputId}`);
+  const list=$(`#${listId}`);
+  const wrap=$(`#${wrapId}`);
+  const q=input.value.trim().toLowerCase();
+  const matches=data.modules.filter(m=>!q||m.toLowerCase().includes(q));
+  if(!matches.length){
+    list.innerHTML='<div class="module-picker-empty">No matching modules</div>';
+    wrap.classList.add("open");
+    return;
+  }
+  list.innerHTML=`<div class="module-picker-item" data-value=""><label>All modules</label></div>`+matches.map(m=>`<div class="module-picker-item" data-value="${escHtml(m)}"><label>${escHtml(m)}</label></div>`).join("");
+  wrap.classList.add("open");
+}
+
+function applyModuleFilter(input,wrap,renderFn){
+  const scrollX=window.scrollX;
+  const scrollY=window.scrollY;
+  wrap.classList.remove("open");
+  renderFn();
+  requestAnimationFrame(()=>{
+    window.scrollTo(scrollX,scrollY);
+  });
+}
+
+function setupModuleFilter(inputId,listId,renderFn){
+  const input=$(`#${inputId}`);
+  const list=$(`#${listId}`);
+  const wrap=input.closest(".module-filter");
+  if(input.dataset.autocompleteReady==="true") return;
+  input.dataset.autocompleteReady="true";
+  input.addEventListener("focus",()=>renderTrackerModuleFilter(inputId,listId,wrap.id));
+  input.addEventListener("input",()=>{
+    renderTrackerModuleFilter(inputId,listId,wrap.id);
+  });
+  input.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){ wrap.classList.remove("open"); return; }
+    if(e.key==="Enter"){
+      e.preventDefault();
+      const q=input.value.trim().toLowerCase();
+      const first=data.modules.find(m=>m.toLowerCase().includes(q));
+      if(first && q){ input.value=first; }
+      applyModuleFilter(input,wrap,renderFn);
+    }
+  });
+  list.addEventListener("mousedown",e=>{
+    const option=e.target.closest(".module-picker-item");
+    if(!option) return;
+    input.value=option.dataset.value||"";
+    applyModuleFilter(input,wrap,renderFn);
+  });
+  document.addEventListener("click",e=>{
+    if(!wrap.contains(e.target)){ wrap.classList.remove("open"); }
+  });
+}
+
+function populateFilterDropdowns(){
+  const bugSev=$("#bugSeverityFilter"); const curSev=bugSev.value;
+  bugSev.innerHTML='<option value="">All severities</option>'+getConfigNames("severities").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  bugSev.value=curSev;
+  const bugSt=$("#bugStateFilter"); const curSt=bugSt.value;
+  bugSt.innerHTML='<option value="">All states</option>'+getConfigNames("bugStates").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  bugSt.value=curSt;
+  const tcSt=$("#tcStatusFilter"); const curTcSt=tcSt.value;
+  tcSt.innerHTML='<option value="">All statuses</option>'+getConfigNames("tcStatuses").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  tcSt.value=curTcSt;
+  const tcPr=$("#tcPriorityFilter"); const curTcPr=tcPr.value;
+  tcPr.innerHTML='<option value="">All priorities</option>'+getConfigNames("tcPriorities").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  tcPr.value=curTcPr;
+}
+
+function populateFormDropdowns(){
+  const sevSel=$("#fSeverity");
+  sevSel.innerHTML=getConfigNames("severities").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  if(!sevSel.value) sevSel.value=getConfigNames("severities")[2]||getConfigNames("severities")[0]||"";
+  const stateSel=$("#fState");
+  stateSel.innerHTML=getConfigNames("bugStates").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  if(!stateSel.value) stateSel.value=getConfigNames("bugStates")[0]||"";
+  const priSel=$("#tcPriority");
+  priSel.innerHTML=getConfigNames("tcPriorities").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  if(!priSel.value) priSel.value=getConfigNames("tcPriorities")[1]||getConfigNames("tcPriorities")[0]||"";
+  const statusSel=$("#tcStatus");
+  statusSel.innerHTML=getConfigNames("tcStatuses").map(s=>`<option>${escHtml(s)}</option>`).join("");
+  if(!statusSel.value) statusSel.value=getConfigNames("tcStatuses")[0]||"";
+}
+
 function escHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function groupItemsByModule(items, moduleFilter){
+  const groups=new Map();
+  const add=(mod,item)=>{
+    if(!groups.has(mod)) groups.set(mod,[]);
+    groups.get(mod).push(item);
+  };
+  items.forEach(item=>{
+    const mods=getModules(item);
+    if(moduleFilter){
+      if(mods.includes(moduleFilter)) add(moduleFilter,item);
+    } else if(!mods.length){
+      add("Unassigned",item);
+    } else {
+      mods.forEach(m=>add(m,item));
+    }
+  });
+  const ordered=[];
+  const seen=new Set();
+  if(moduleFilter){
+    if(groups.has(moduleFilter)) ordered.push({module:moduleFilter,items:groups.get(moduleFilter)});
+  } else {
+    data.modules.forEach(m=>{ if(groups.has(m)){ ordered.push({module:m,items:groups.get(m)}); seen.add(m); }});
+    groups.forEach((items,m)=>{ if(!seen.has(m)) ordered.push({module:m,items}); });
+  }
+  return ordered;
+}
+
+function bugCardHtml(b,showModules){
+  const mods=getModules(b);
+  const sevColor=getConfigColor("severities",b.severity);
+  const stateNames=getConfigNames("bugStates");
+  const moduleHtml=showModules&&mods.length?`<span class="bug-modules">${mods.map(m=>`<span class="bug-module">${escHtml(m)}</span>`).join("")}</span>`:"";
+  return `<div class="bug-card" data-card="${b.id}">
+    <div class="bug-row">
+      <div class="sev-bar" style="background:${sevColor}"></div>
+      <span class="bug-id">${escHtml(String(b.id))}</span>
+      ${moduleHtml}
+      <span class="bug-title">${escHtml(b.title)}</span>
+      <span class="badge" style="${badgeStyle(sevColor)}">${escHtml(b.severity)}</span>
+      <select class="state-select" data-id="${b.id}">
+        ${stateNames.map(s=>`<option ${s===(b.state||stateNames[0])?"selected":""}>${escHtml(s)}</option>`).join("")}
+      </select>
+      <span class="chev">▶</span>
+      <button type="button" class="btn-ghost" data-edit-bug="${b.id}" title="Edit">✏️</button>
+      <button type="button" class="btn-ghost btn-danger" data-del-bug="${b.id}" title="Delete">🗑️</button>
+    </div>
+    <div class="bug-detail">
+      ${b.description?`<div class="detail-block" style="margin-top:10px;"><h4>Description</h4><p>${escHtml(b.description)}</p></div>`:""}
+      <div class="detail-grid">
+        <div class="detail-block"><h4>Steps to reproduce</h4><p>${escHtml(b.steps||"—")}</p></div>
+        <div class="detail-block"><h4>Expected result</h4><p>${escHtml(b.expected||"—")}</p></div>
+        <div class="detail-block"><h4>Actual result</h4><p>${escHtml(b.actual||"—")}</p></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function tcCardHtml(t,showModules){
+  const mods=getModules(t);
+  const statusNames=getConfigNames("tcStatuses");
+  const statusColors=getConfigColorMap("tcStatuses");
+  const priColors=getConfigColorMap("tcPriorities");
+  const st=t.status||statusNames[0];
+  const pr=t.priority||getConfigNames("tcPriorities")[1]||getConfigNames("tcPriorities")[0];
+  const stColor=statusColors[st]||"#9098A8";
+  const prColor=priColors[pr]||"#9098A8";
+  const moduleHtml=showModules&&mods.length?`<span class="bug-modules">${mods.map(m=>`<span class="bug-module">${escHtml(m)}</span>`).join("")}</span>`:"";
+  return `<div class="bug-card" data-card-tc="${t.id}">
+    <div class="bug-row">
+      <div class="sev-bar" style="background:${stColor}"></div>
+      <span class="bug-id">TC-${escHtml(String(t.id).padStart(3,"0"))}</span>
+      ${moduleHtml}
+      <span class="bug-title">${escHtml(t.title)}</span>
+      <span class="badge" style="${badgeStyle(stColor)}">${escHtml(st)}</span>
+      <span class="badge" style="${badgeStyle(prColor)};min-width:52px;text-align:center;">${escHtml(pr)}</span>
+      <select class="state-select" data-tc-id="${t.id}">
+        ${statusNames.map(s=>`<option ${s===st?"selected":""}>${escHtml(s)}</option>`).join("")}
+      </select>
+      <span class="chev">▶</span>
+      <button type="button" class="btn-ghost" data-edit-tc="${t.id}" title="Edit">✏️</button>
+      <button type="button" class="btn-ghost btn-danger" data-del-tc="${t.id}" title="Delete">🗑️</button>
+    </div>
+    <div class="bug-detail">
+      ${t.description?`<div class="detail-block" style="margin-top:10px;"><h4>Description</h4><p>${escHtml(t.description)}</p></div>`:""}
+      <div class="detail-grid">
+        <div class="detail-block"><h4>Steps to execute</h4><p>${escHtml(t.steps||"—")}</p></div>
+        <div class="detail-block"><h4>Expected result</h4><p>${escHtml(t.expected||"—")}</p></div>
+        <div class="detail-block"><h4>Actual result</h4><p>${escHtml(t.actual||"—")}</p></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindBugListEvents(container){
+  container.querySelectorAll(".bug-row").forEach(row=>{
+    row.addEventListener("click",e=>{ if(e.target.closest("select")||e.target.closest("button")) return; row.closest(".bug-card").classList.toggle("open"); });
+  });
+  container.querySelectorAll(".state-select").forEach(sel=>{
+    sel.addEventListener("click",e=>e.stopPropagation());
+    sel.addEventListener("change",async e=>{
+      const b=data.bugs.find(x=>String(x.id)===e.target.dataset.id);
+      if(b){ b.state=e.target.value; await persist(); renderBugStrip(); renderBugCharts(); renderBugList(); showToast(`Bug ${b.id} → ${b.state}`); }
+    });
+  });
+  container.querySelectorAll("[data-edit-bug]").forEach(btn=>{ btn.addEventListener("click",e=>{e.stopPropagation();openEditBug(btn.dataset.editBug);}); });
+  container.querySelectorAll("[data-del-bug]").forEach(btn=>{
+    btn.addEventListener("click",async e=>{
+      e.stopPropagation();
+      const id=btn.dataset.delBug;
+      if(confirm(`Delete bug ${id}? This can't be undone.`)){
+        data.bugs=data.bugs.filter(b=>String(b.id)!==String(id));
+        if(!Array.isArray(data.deletedBugIds)) data.deletedBugIds=[];
+        if(!data.deletedBugIds.includes(String(id))) data.deletedBugIds.push(String(id));
+        await persist(); renderAll(); showToast(`Bug ${id} deleted`);
+      }
+    });
+  });
+}
+
+function bindTcListEvents(container){
+  container.querySelectorAll(".bug-row").forEach(row=>{
+    row.addEventListener("click",e=>{ if(e.target.closest("select")||e.target.closest("button")) return; row.closest(".bug-card").classList.toggle("open"); });
+  });
+  container.querySelectorAll("[data-tc-id]").forEach(sel=>{
+    sel.addEventListener("click",e=>e.stopPropagation());
+    sel.addEventListener("change",async e=>{
+      const t=data.tcs.find(x=>String(x.id)===e.target.dataset.tcId);
+      if(t){ t.status=e.target.value; await persist(); renderTcStrip(); renderTcCharts(); renderTcList(); showToast(`TC-${String(t.id).padStart(3,"0")} → ${t.status}`); }
+    });
+  });
+  container.querySelectorAll("[data-edit-tc]").forEach(btn=>{ btn.addEventListener("click",e=>{e.stopPropagation();openEditTc(btn.dataset.editTc);}); });
+  container.querySelectorAll("[data-del-tc]").forEach(btn=>{
+    btn.addEventListener("click",async e=>{
+      e.stopPropagation();
+      const id=btn.dataset.delTc;
+      if(confirm(`Delete TC-${String(id).padStart(3,"0")}? This can't be undone.`)){
+        data.tcs=data.tcs.filter(t=>String(t.id)!==String(id));
+        if(!Array.isArray(data.deletedTcIds)) data.deletedTcIds=[];
+        if(!data.deletedTcIds.includes(String(id))) data.deletedTcIds.push(String(id));
+        await persist(); renderAll(); showToast(`TC-${String(id).padStart(3,"0")} deleted`);
+      }
+    });
+  });
+}
+
+function bindModuleGroupToggles(container){
+  container.querySelectorAll(".module-group-header").forEach(header=>{
+    header.addEventListener("click",e=>{
+      if(e.target.closest("button,select,input,a")) return;
+      header.closest(".module-group-card").classList.toggle("collapsed");
+    });
+  });
+}
 
 // ---- Module pickers ----
 function renderPicker(listId,tagsId,searchVal,selected,onUpdate){
@@ -613,22 +984,27 @@ function renderPickerTags(tagsId,selected,listId,onUpdate){
 // ---- Bug list ----
 function getBugFiltered(){
   const q=$("#bugSearch").value.trim().toLowerCase();
-  const mod=$("#bugModuleFilter").value;
+  const mod=$("#bugModuleFilter").value.trim();
   const sev=$("#bugSeverityFilter").value;
   const st=$("#bugStateFilter").value;
-  const rank={Critical:0,High:1,Medium:2,Low:3};
+  const rank={};
+  getConfigNames("severities").forEach((s,i)=>rank[s]=i);
   return data.bugs.filter(b=>{
-    if(mod&&!getModules(b).includes(mod)) return false;
+    if(mod){
+      const modLower=mod.toLowerCase();
+      if(!getModules(b).some(m=>m.toLowerCase()===modLower||m.toLowerCase().startsWith(modLower))) return false;
+    }
     if(sev&&b.severity!==sev) return false;
     if(st&&(b.state||"New")!==st) return false;
     if(q&&!(b.title.toLowerCase().includes(q)||String(b.id).includes(q))) return false;
     return true;
-  }).sort((a,b)=>rank[a.severity]-rank[b.severity]||Number(b.id)-Number(a.id));
+  }).sort((a,b)=>(rank[a.severity]??99)-(rank[b.severity]??99)||Number(b.id)-Number(a.id));
 }
 
 function renderBugList(){
   const list=getBugFiltered();
   const container=$("#bugList");
+  const moduleFilter=$("#bugModuleFilter").value;
   $("#bugCount").textContent=`${list.length} of ${data.bugs.length} bugs`;
   const emptyEl=$("#bugEmpty");
   if(!list.length){
@@ -637,66 +1013,32 @@ function renderBugList(){
     container.innerHTML=""; return;
   }
   emptyEl.style.display="none";
-  container.innerHTML=list.map(b=>{
-    const mods=getModules(b);
-    return `<div class="bug-card" data-card="${b.id}">
-      <div class="bug-row">
-        <div class="sev-bar" style="background:${SEVERITY_COLORS[b.severity]||"#ccc"}"></div>
-        <span class="bug-id">${escHtml(String(b.id))}</span>
-        <span class="bug-modules">${mods.map(m=>`<span class="bug-module">${escHtml(m)}</span>`).join("")}</span>
-        <span class="bug-title">${escHtml(b.title)}</span>
-        <span class="badge ${b.severity}">${b.severity}</span>
-        <select class="state-select" data-id="${b.id}">
-          ${["New","In Progress","Fixed","Closed"].map(s=>`<option ${s===(b.state||"New")?"selected":""}>${s}</option>`).join("")}
-        </select>
-        <span class="chev">▶</span>
-        <button type="button" class="btn-ghost" data-edit-bug="${b.id}" title="Edit">✏️</button>
-        <button type="button" class="btn-ghost btn-danger" data-del-bug="${b.id}" title="Delete">🗑️</button>
+  const groups=groupItemsByModule(list,moduleFilter);
+  container.innerHTML=`<div class="module-groups">${groups.map(g=>`
+    <div class="module-group-card">
+      <div class="module-group-header">
+        <div class="module-group-title"><span class="module-pill">${escHtml(g.module)}</span></div>
+        <div class="module-group-meta"><span class="module-group-count">${g.items.length} bug${g.items.length===1?"":"s"}</span><span class="module-group-toggle">&#9662;</span></div>
       </div>
-      <div class="bug-detail">
-        ${b.description?`<div class="detail-block" style="margin-top:10px;"><h4>Description</h4><p>${escHtml(b.description)}</p></div>`:""}
-        <div class="detail-grid">
-          <div class="detail-block"><h4>Steps to reproduce</h4><p>${escHtml(b.steps||"—")}</p></div>
-          <div class="detail-block"><h4>Expected result</h4><p>${escHtml(b.expected||"—")}</p></div>
-          <div class="detail-block"><h4>Actual result</h4><p>${escHtml(b.actual||"—")}</p></div>
-        </div>
+      <div class="module-group-body">
+        ${g.items.map(b=>bugCardHtml(b,false)).join("")}
       </div>
-    </div>`;
-  }).join("");
-
-  container.querySelectorAll(".bug-row").forEach(row=>{
-    row.addEventListener("click",e=>{ if(e.target.closest("select")||e.target.closest("button")) return; row.closest(".bug-card").classList.toggle("open"); });
-  });
-  container.querySelectorAll(".state-select").forEach(sel=>{
-    sel.addEventListener("click",e=>e.stopPropagation());
-    sel.addEventListener("change",async e=>{
-      const b=data.bugs.find(x=>String(x.id)===e.target.dataset.id);
-      if(b){ b.state=e.target.value; await persist(); renderBugStrip(); renderBugCharts(); renderBugList(); showToast(`Bug ${b.id} → ${b.state}`); }
-    });
-  });
-  container.querySelectorAll("[data-edit-bug]").forEach(btn=>{ btn.addEventListener("click",e=>{e.stopPropagation();openEditBug(btn.dataset.editBug);}); });
-  container.querySelectorAll("[data-del-bug]").forEach(btn=>{
-    btn.addEventListener("click",async e=>{
-      e.stopPropagation();
-      const id=btn.dataset.delBug;
-      if(confirm(`Delete bug ${id}? This can't be undone.`)){
-        data.bugs=data.bugs.filter(b=>String(b.id)!==String(id));
-        if(!Array.isArray(data.deletedBugIds)) data.deletedBugIds=[];
-        if(!data.deletedBugIds.includes(String(id))) data.deletedBugIds.push(String(id));
-        await persist(); renderAll(); showToast(`Bug ${id} deleted`);
-      }
-    });
-  });
+    </div>`).join("")}</div>`;
+  bindBugListEvents(container);
+  bindModuleGroupToggles(container);
 }
 
 // ---- TC list ----
 function getTcFiltered(){
   const q=$("#tcSearch").value.trim().toLowerCase();
-  const mod=$("#tcModuleFilter").value;
+  const mod=$("#tcModuleFilter").value.trim();
   const st=$("#tcStatusFilter").value;
   const pr=$("#tcPriorityFilter").value;
   return data.tcs.filter(t=>{
-    if(mod&&!getModules(t).includes(mod)) return false;
+    if(mod){
+      const modLower=mod.toLowerCase();
+      if(!getModules(t).some(m=>m.toLowerCase()===modLower||m.toLowerCase().startsWith(modLower))) return false;
+    }
     if(st&&(t.status||"Not Run")!==st) return false;
     if(pr&&(t.priority||"Medium")!==pr) return false;
     if(q&&!(t.title.toLowerCase().includes(q)||String(t.id).includes(q))) return false;
@@ -707,6 +1049,7 @@ function getTcFiltered(){
 function renderTcList(){
   const list=getTcFiltered();
   const container=$("#tcList");
+  const moduleFilter=$("#tcModuleFilter").value;
   $("#tcCount").textContent=`${list.length} of ${data.tcs.length} test cases`;
   const emptyEl=$("#tcEmpty");
   if(!list.length){
@@ -715,81 +1058,48 @@ function renderTcList(){
     container.innerHTML=""; return;
   }
   emptyEl.style.display="none";
-  const statusColors=TC_STATUS_COLORS;
-  container.innerHTML=list.map(t=>{
-    const mods=getModules(t);
-    const st=t.status||"Not Run";
-    const pr=t.priority||"Medium";
-    const badgeClass=st.replace(/\s/g,"-");
-    return `<div class="bug-card" data-card-tc="${t.id}">
-      <div class="bug-row">
-        <div class="sev-bar" style="background:${statusColors[st]||"#ccc"}"></div>
-        <span class="bug-id">TC-${escHtml(String(t.id).padStart(3,"0"))}</span>
-        <span class="bug-modules">${mods.map(m=>`<span class="bug-module">${escHtml(m)}</span>`).join("")}</span>
-        <span class="bug-title">${escHtml(t.title)}</span>
-        <span class="badge ${badgeClass}">${st}</span>
-        <span class="badge ${pr}" style="min-width:52px;text-align:center;">${pr}</span>
-        <select class="state-select" data-tc-id="${t.id}">
-          ${TC_STATUSES.map(s=>`<option ${s===st?"selected":""}>${s}</option>`).join("")}
-        </select>
-        <span class="chev">▶</span>
-        <button type="button" class="btn-ghost" data-edit-tc="${t.id}" title="Edit">✏️</button>
-        <button type="button" class="btn-ghost btn-danger" data-del-tc="${t.id}" title="Delete">🗑️</button>
+  const groups=groupItemsByModule(list,moduleFilter);
+  container.innerHTML=`<div class="module-groups">${groups.map(g=>`
+    <div class="module-group-card">
+      <div class="module-group-header">
+        <div class="module-group-title"><span class="module-pill">${escHtml(g.module)}</span></div>
+        <div class="module-group-meta"><span class="module-group-count">${g.items.length} test case${g.items.length===1?"":"s"}</span><span class="module-group-toggle">&#9662;</span></div>
       </div>
-      <div class="bug-detail">
-        ${t.description?`<div class="detail-block" style="margin-top:10px;"><h4>Description</h4><p>${escHtml(t.description)}</p></div>`:""}
-        <div class="detail-grid">
-          <div class="detail-block"><h4>Steps to execute</h4><p>${escHtml(t.steps||"—")}</p></div>
-          <div class="detail-block"><h4>Expected result</h4><p>${escHtml(t.expected||"—")}</p></div>
-          <div class="detail-block"><h4>Actual result</h4><p>${escHtml(t.actual||"—")}</p></div>
-        </div>
+      <div class="module-group-body">
+        ${g.items.map(t=>tcCardHtml(t,false)).join("")}
       </div>
-    </div>`;
-  }).join("");
-
-  container.querySelectorAll(".bug-row").forEach(row=>{
-    row.addEventListener("click",e=>{ if(e.target.closest("select")||e.target.closest("button")) return; row.closest(".bug-card").classList.toggle("open"); });
-  });
-  container.querySelectorAll("[data-tc-id]").forEach(sel=>{
-    sel.addEventListener("click",e=>e.stopPropagation());
-    sel.addEventListener("change",async e=>{
-      const t=data.tcs.find(x=>String(x.id)===e.target.dataset.tcId);
-      if(t){ t.status=e.target.value; await persist(); renderTcStrip(); renderTcCharts(); renderTcList(); showToast(`TC-${String(t.id).padStart(3,"0")} → ${t.status}`); }
-    });
-  });
-  container.querySelectorAll("[data-edit-tc]").forEach(btn=>{ btn.addEventListener("click",e=>{e.stopPropagation();openEditTc(btn.dataset.editTc);}); });
-  container.querySelectorAll("[data-del-tc]").forEach(btn=>{
-    btn.addEventListener("click",async e=>{
-      e.stopPropagation();
-      const id=btn.dataset.delTc;
-      if(confirm(`Delete TC-${String(id).padStart(3,"0")}? This can't be undone.`)){
-        data.tcs=data.tcs.filter(t=>String(t.id)!==String(id));
-        if(!Array.isArray(data.deletedTcIds)) data.deletedTcIds=[];
-        if(!data.deletedTcIds.includes(String(id))) data.deletedTcIds.push(String(id));
-        await persist(); renderAll(); showToast(`TC-${String(id).padStart(3,"0")} deleted`);
-      }
-    });
-  });
+    </div>`).join("")}</div>`;
+  bindTcListEvents(container);
+  bindModuleGroupToggles(container);
 }
 
 function renderAll(){
+  ensureReportConfig();
   populateModuleDropdowns();
+  setupModuleFilter("bugModuleFilter","bugModuleOptions",renderBugList);
+  setupModuleFilter("tcModuleFilter","tcModuleOptions",renderTcList);
+  populateFilterDropdowns();
+  populateFormDropdowns();
   renderBugStrip();
   renderBugCharts();
   renderBugList();
   renderTcStrip();
   renderTcCharts();
   renderTcList();
+  renderModuleManager();
+  renderReportConfig();
 }
 
-// ---- Tab switching ----
-document.querySelectorAll(".tab-btn").forEach(btn=>{
+const VIEW_PANELS={bugs:"panelBugs",tc:"panelTc",modules:"panelModules","report-config":"panelReportConfig"};
+
+document.querySelectorAll(".nav-item").forEach(btn=>{
   btn.addEventListener("click",()=>{
-    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".view-panel").forEach(p=>p.classList.remove("active"));
     btn.classList.add("active");
-    $(`#panel${btn.dataset.tab==="bugs"?"Bugs":"Tc"}`).classList.add("active");
-    activeTab=btn.dataset.tab;
+    const view=btn.dataset.view;
+    $(`#${VIEW_PANELS[view]}`).classList.add("active");
+    activeView=view;
   });
 });
 
@@ -799,8 +1109,9 @@ function openAddBug(){
   $("#bugModalTitle").textContent="Add bug";
   $("#bugSaveBtn").textContent="Add bug";
   $("#bugForm").reset();
-  $("#fSeverity").value="Medium";
-  $("#fState").value="New";
+  populateFormDropdowns();
+  $("#fSeverity").value=getConfigNames("severities")[2]||getConfigNames("severities")[0]||"";
+  $("#fState").value=getConfigNames("bugStates")[0]||"";
   bugPickerSelected.length=0;
   populateModuleDropdowns();
   renderPicker("bugModuleList","bugModuleTags","",bugPickerSelected,()=>{});
@@ -816,6 +1127,7 @@ function openEditBug(id){
   $("#bugSaveBtn").textContent="Save changes";
   bugPickerSelected.length=0; getModules(b).forEach(m=>bugPickerSelected.push(m));
   populateModuleDropdowns();
+  populateFormDropdowns();
   renderPicker("bugModuleList","bugModuleTags","",bugPickerSelected,()=>{});
   renderPickerTags("bugModuleTags",bugPickerSelected,"bugModuleList",()=>{});
   $("#bugModuleSearch").value="";
@@ -825,7 +1137,7 @@ function openEditBug(id){
   $("#fSteps").value=b.steps||"";
   $("#fExpected").value=b.expected||"";
   $("#fActual").value=b.actual||"";
-  $("#fState").value=b.state||"New";
+  $("#fState").value=b.state||getConfigNames("bugStates")[0]||"";
   $("#bugOverlay").classList.add("show");
 }
 async function saveBug(){
@@ -866,8 +1178,9 @@ function openAddTc(){
   $("#tcModalTitle").textContent="Add test case";
   $("#tcSaveBtn").textContent="Add test case";
   $("#tcForm").reset();
-  $("#tcPriority").value="Medium";
-  $("#tcStatus").value="Not Run";
+  populateFormDropdowns();
+  $("#tcPriority").value=getConfigNames("tcPriorities")[1]||getConfigNames("tcPriorities")[0]||"";
+  $("#tcStatus").value=getConfigNames("tcStatuses")[0]||"";
   tcPickerSelected.length=0;
   populateModuleDropdowns();
   renderPicker("tcModuleList","tcModuleTags","",tcPickerSelected,()=>{});
@@ -883,11 +1196,12 @@ function openEditTc(id){
   $("#tcSaveBtn").textContent="Save changes";
   tcPickerSelected.length=0; getModules(t).forEach(m=>tcPickerSelected.push(m));
   populateModuleDropdowns();
+  populateFormDropdowns();
   renderPicker("tcModuleList","tcModuleTags","",tcPickerSelected,()=>{});
   renderPickerTags("tcModuleTags",tcPickerSelected,"tcModuleList",()=>{});
   $("#tcModuleSearch").value="";
-  $("#tcPriority").value=t.priority||"Medium";
-  $("#tcStatus").value=t.status||"Not Run";
+  $("#tcPriority").value=t.priority||getConfigNames("tcPriorities")[1]||getConfigNames("tcPriorities")[0]||"";
+  $("#tcStatus").value=t.status||getConfigNames("tcStatuses")[0]||"";
   $("#tcTitle").value=t.title;
   $("#tcDescription").value=t.description||"";
   $("#tcSteps").value=t.steps||"";
@@ -928,11 +1242,11 @@ $("#tcAddModuleConfirm").addEventListener("click",()=>{
 $("#openAddTcBtn").addEventListener("click",openAddTc);
 
 // ---- Filters ----
-["bugSearch","bugModuleFilter","bugSeverityFilter","bugStateFilter"].forEach(id=>{
+["bugSearch","bugSeverityFilter","bugStateFilter"].forEach(id=>{
   $(`#${id}`).addEventListener("input",renderBugList);
   $(`#${id}`).addEventListener("change",renderBugList);
 });
-["tcSearch","tcModuleFilter","tcStatusFilter","tcPriorityFilter"].forEach(id=>{
+["tcSearch","tcStatusFilter","tcPriorityFilter"].forEach(id=>{
   $(`#${id}`).addEventListener("input",renderTcList);
   $(`#${id}`).addEventListener("change",renderTcList);
 });
@@ -976,15 +1290,83 @@ function renderModuleManager(){
     });
   });
 }
-$("#manageModulesBtn").addEventListener("click",()=>{ renderModuleManager(); $("#moduleOverlay").classList.add("show"); $("#moduleManagerInput").value=""; });
-$("#moduleManagerClose").addEventListener("click",()=>$("#moduleOverlay").classList.remove("show"));
-$("#moduleOverlay").addEventListener("click",e=>{ if(e.target.id==="moduleOverlay") $("#moduleOverlay").classList.remove("show"); });
 $("#moduleManagerAdd").addEventListener("click",async()=>{
   const val=$("#moduleManagerInput").value.trim(); if(!val) return;
   if(data.modules.includes(val)){ showToast("Already exists"); return; }
   data.modules.push(val); await persist(); $("#moduleManagerInput").value=""; renderModuleManager(); renderAll(); showToast(`"${val}" added`);
 });
 $("#moduleManagerInput").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#moduleManagerAdd").click(); }});
+
+// ---- Report configuration ----
+function renderReportConfig(){
+  ensureReportConfig();
+  document.querySelectorAll(".config-list").forEach(listEl=>{
+    const key=listEl.dataset.config;
+    const items=getConfigList(key);
+    listEl.innerHTML=items.map((item,idx)=>`
+      <div class="config-item" data-key="${key}" data-idx="${idx}">
+        <input type="color" class="cfg-color" value="${escHtml(item.color)}" title="Color">
+        <input type="text" class="cfg-name" value="${escHtml(item.name)}" placeholder="Name">
+        <span class="mcount">${countConfigUsage(key,item.name)} in use</span>
+        <button type="button" class="btn-ghost btn-danger cfg-del" title="Remove">🗑️</button>
+      </div>`).join("");
+  });
+}
+$("#panelReportConfig").addEventListener("change",async e=>{
+  const row=e.target.closest(".config-item");
+  if(!row) return;
+  const key=row.dataset.key;
+  const idx=Number(row.dataset.idx);
+  if(e.target.classList.contains("cfg-color")){
+    data.reportConfig[key][idx].color=e.target.value;
+    await persist(); renderAll(); showToast("Color updated");
+  }
+  if(e.target.classList.contains("cfg-name")){
+    const oldName=data.reportConfig[key][idx].name;
+    const newName=e.target.value.trim();
+    if(!newName){ e.target.value=oldName; showToast("Name cannot be empty"); return; }
+    if(newName!==oldName&&getConfigNames(key).includes(newName)){ e.target.value=oldName; showToast("Already exists"); return; }
+    data.reportConfig[key][idx].name=newName;
+    if(key==="severities") data.bugs.forEach(b=>{ if(b.severity===oldName) b.severity=newName; });
+    if(key==="bugStates") data.bugs.forEach(b=>{ if((b.state||"")===oldName) b.state=newName; });
+    if(key==="tcStatuses") data.tcs.forEach(t=>{ if((t.status||"")===oldName) t.status=newName; });
+    if(key==="tcPriorities") data.tcs.forEach(t=>{ if((t.priority||"")===oldName) t.priority=newName; });
+    await persist(); renderAll(); showToast(`Renamed to "${newName}"`);
+  }
+});
+$("#panelReportConfig").addEventListener("click",async e=>{
+  const delBtn=e.target.closest(".cfg-del");
+  if(delBtn){
+    const row=delBtn.closest(".config-item");
+    const key=row.dataset.key;
+    const idx=Number(row.dataset.idx);
+    const item=data.reportConfig[key][idx];
+    if(data.reportConfig[key].length<=1){ showToast("Keep at least one item"); return; }
+    const used=countConfigUsage(key,item.name);
+    if(used>0&&!confirm(`"${item.name}" is used by ${used} item(s). Remove anyway?`)) return;
+    data.reportConfig[key].splice(idx,1);
+    await persist(); renderAll(); showToast(`"${item.name}" removed`);
+    return;
+  }
+  const addBtn=e.target.closest(".config-add-btn");
+  if(addBtn){
+    const panel=addBtn.closest(".config-panel");
+    const key=panel.querySelector(".config-list").dataset.config;
+    const nameInp=panel.querySelector(".config-new-name");
+    const colorInp=panel.querySelector(".config-new-color");
+    const name=nameInp.value.trim();
+    if(!name){ showToast("Enter a name"); return; }
+    if(getConfigNames(key).includes(name)){ showToast("Already exists"); return; }
+    data.reportConfig[key].push({name,color:colorInp.value});
+    nameInp.value="";
+    await persist(); renderAll(); showToast(`"${name}" added`);
+  }
+});
+document.querySelectorAll(".config-new-name").forEach(inp=>{
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); inp.closest(".config-panel").querySelector(".config-add-btn").click(); }
+  });
+});
 
 // ---- Delete all / Restore ----
 async function deleteAllData(){
@@ -994,7 +1376,7 @@ async function deleteAllData(){
   await storageDelete(STORAGE_KEY);
   const allBugIds=DEFAULT_BUGS.map(b=>b.id);
   const allTcIds=DEFAULT_TCS.map(t=>t.id);
-  data={modules:[],bugs:[],tcs:[],nextBugId:1,nextTcId:1,deletedBugIds:allBugIds,deletedTcIds:allTcIds,blankSlate:true};
+  data={modules:[],bugs:[],tcs:[],nextBugId:1,nextTcId:1,deletedBugIds:allBugIds,deletedTcIds:allTcIds,blankSlate:true,reportConfig:JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG))};
   await persist(); renderAll(); showToast('All data deleted. Click "↩️ Restore" to undo.');
 }
 async function restoreBackup(){
@@ -1018,9 +1400,10 @@ async function saveAsHTML(){
 const DEFAULT_MODULES = ${JSON.stringify(data.modules)};
 const DEFAULT_BUGS = ${JSON.stringify(bugsEmbed)};
 const DEFAULT_TCS = ${JSON.stringify(tcsEmbed)};
+const DEFAULT_REPORT_CONFIG = ${JSON.stringify(data.reportConfig)};
 // <!--DATA_SECTION_END-->
 
-let data = { modules:[...DEFAULT_MODULES], bugs:[...DEFAULT_BUGS], tcs:[...DEFAULT_TCS], nextBugId:${data.nextBugId}, nextTcId:${data.nextTcId} };`;
+let data = { modules:[...DEFAULT_MODULES], bugs:[...DEFAULT_BUGS], tcs:[...DEFAULT_TCS], nextBugId:${data.nextBugId}, nextTcId:${data.nextTcId}, reportConfig:JSON.parse(JSON.stringify(DEFAULT_REPORT_CONFIG)) };`;
 
     let source=document.documentElement.outerHTML;
     source=source.replace(

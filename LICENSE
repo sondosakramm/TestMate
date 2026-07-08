@@ -2,6 +2,12 @@ MIT License
 
 Copyright (c) 2026 Sondos Akram
 
+This project is a browser-based HTML application (`testmate.html` and
+`dark-testmate.html`) for bug tracking, test case management, module
+organization, and configurable QA reporting.
+
+Third-party components used by this software are listed in the NOTICE file.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
